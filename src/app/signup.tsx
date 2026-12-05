@@ -79,6 +79,7 @@ export default function SignupScreen() {
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRe.test(email.trim())) {
       setErrorMsg("Format email tidak valid.");
+      
       return;
     }
     if (!password) {
@@ -89,6 +90,7 @@ export default function SignupScreen() {
       setErrorMsg("Password minimal 6 karakter.");
       return;
     }
+
     if (password !== confirmPassword) {
       setErrorMsg("Konfirmasi password tidak cocok.");
       return;

@@ -1,57 +1,136 @@
 /**
- * qr.tsx  (halaman QR MEMBER, alamat "/qr")
+ * qr.tsx  (halaman SCAN QR GYM, alamat "/qr")
  * ------------------------------------------------------------------
- * Check-in memakai QR.
+ * Modul 5 — Device Access:
+ *   1. `expo-camera`  : Memindai QR statis gym di pintu masuk (`CameraView`
+ *                       + `useCameraPermissions` + `onBarcodeScanned`).
+ *   2. `expo-haptics` : Memberikan umpan balik getaran (Success / Warning /
+ *                       Error / Light) sesuai hasil check-in.
  *
- * PLACEHOLDER: gambar QR di bawah hanya contoh dari internet, dan
- * belum ada scanner sungguhan. Tombol SIMULASI SCAN mewakili petugas
- * yang memindai QR kamu, dan HARUS DIHAPUS kalau scanner sudah ada.
- *
- * NANTI ada dua cara (pilih salah satu atau dua-duanya):
- *   a. QR milik MEMBER ditampilkan di sini, dipindai petugas
- *      -> buat QR dari `member.code` memakai `react-native-qrcode-svg`.
- *   b. QR milik GYM dipasang di pintu, member memindai dari HP
- *      -> pakai `expo-camera` untuk membaca QR, lalu panggil checkIn().
- *
- * Konsep modul 2: useState (pesan hasil), router.back() (kembali).
+ * Alur logika:
+ *   - Minta izin kamera lewat `useCameraPermissions()`.
+ *   - Saat QR dipindai, kunci scanner (`scanLockRef`) agar tidak terpanggil
+ *     berkali-kali dalam satu waktu.
+ *   - Cocokkan isi QR dengan `GYM_STATIC_QR_CODE` ("TRIGYM-CHECKIN").
+ *   - Jika cocok, panggil `checkIn(currentMember.id)` lalu picu haptic feedback.
  */
+import { Ionicons } from "@expo/vector-icons";
+import {
+  BarcodeScanningResult,
+  CameraView,
+  useCameraPermissions,
+} from "expo-camera";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
-import { Image, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Text, View } from "react-native";
 import { FadeInView } from "@/components/ui/FadeInView";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { Screen } from "@/components/ui/Screen";
+import { GYM_STATIC_QR_CODE } from "@/const/gymConfig";
 import { useGym } from "@/context/GymContext";
-import { useThemedStyles } from "@/context/ThemeContext";
+import { useTheme, useThemedStyles } from "@/context/ThemeContext";
 import { createCommonStyles } from "@/styles/common_styles";
 import { createStyles } from "@/styles/qr_styles";
+import {
+  triggerErrorHaptic,
+  triggerLightHaptic,
+  triggerSuccessHaptic,
+  triggerWarningHaptic,
+} from "@/utils/haptics";
 
-// TODO: ganti dengan QR asli milik member
-const QR_URL =
-  "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/QR_code_for_mobile_English_Wikipedia.svg/330px-QR_code_for_mobile_English_Wikipedia.svg.png";
+interface ScanResult {
+  ok: boolean;
+  text: string;
+}
 
 export default function QrScreen() {
   const router = useRouter();
   const s = useThemedStyles(createStyles);
   const common = useThemedStyles(createCommonStyles);
+  const { colors } = useTheme();
   const { currentMember, myActiveVisit, checkIn } = useGym();
 
-  // useState: pesan kalau check-in ditolak
-  const [message, setMessage] = useState<string | null>(null);
+  // Hook izin kamera dari expo-camera
+  const [permission, requestPermission] = useCameraPermissions();
 
-  // Mewakili petugas yang memindai QR member
-  function handleSimulateScan() {
+  // State UI scanner & hasil scan
+  const [scanned, setScanned] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+
+  // Ref sinkron untuk mencegah double-scan sebelum state React selesai update
+  const scanLockRef = useRef(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Bersihkan timer redirect jika user keluar dari halaman lebih dulu
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleBarcodeScanned({ data }: BarcodeScanningResult) {
+    if (scanLockRef.current) return;
+    scanLockRef.current = true;
+    setScanned(true);
+
+    const qrValue = data.trim().replace(/^["']|["']$/g, "");
+
+    // Validasi apakah QR yang dipindai adalah QR statis milik TriGym
+    if (qrValue.toUpperCase() !== GYM_STATIC_QR_CODE) {
+      await triggerErrorHaptic();
+      setScanResult({
+        ok: false,
+        text: `QR tidak valid (terbaca: "${qrValue}"). Pastikan kamu memindai QR resmi TriGym.`,
+      });
+      return;
+    }
+
     const result = checkIn(currentMember.id);
 
     if (result === "ok") {
-      router.back(); // kembali ke home, sesi latihan sudah aktif di sana
-    } else if (result === "expired") {
-      setMessage("Membership sudah berakhir. Perpanjang dulu dari halaman home.");
+      await triggerSuccessHaptic();
+      setScanResult({
+        ok: true,
+        text: "Check-in berhasil! Selamat berlatih.",
+      });
+      // Beri jeda singkat agar getaran & pesan sukses terasa sebelum kembali ke Home
+      redirectTimerRef.current = setTimeout(() => {
+        router.back();
+      }, 900);
     } else if (result === "already") {
-      setMessage("Kamu sudah check-in.");
+      await triggerWarningHaptic();
+      setScanResult({
+        ok: false,
+        text: "Kamu sudah check-in sebelumnya.",
+      });
+    } else if (result === "expired") {
+      await triggerErrorHaptic();
+      setScanResult({
+        ok: false,
+        text: "Membership sudah berakhir. Perpanjang dulu dari halaman home.",
+      });
     } else {
-      setMessage("Member tidak ditemukan.");
+      await triggerErrorHaptic();
+      setScanResult({
+        ok: false,
+        text: "Member tidak ditemukan.",
+      });
     }
+  }
+
+  function handleResetScan() {
+    triggerLightHaptic();
+    scanLockRef.current = false;
+    setScanned(false);
+    setScanResult(null);
+  }
+
+  function handleToggleTorch() {
+    triggerLightHaptic();
+    setTorchOn((prev) => !prev);
   }
 
   return (
@@ -59,53 +138,125 @@ export default function QrScreen() {
       <FadeInView>
         <View style={common.card}>
           <View style={common.sectionHeader}>
-            <Text style={common.sectionHeaderText}>QR MEMBER</Text>
+            <Text style={common.sectionHeaderText}>SCAN QR GYM</Text>
           </View>
+
           <View style={s.qrBody}>
-            <Text style={s.hint}>Tunjukkan QR ini ke petugas di pintu gym</Text>
-            <View style={s.qrFrame}>
-              <Image
-                source={{ uri: QR_URL }}
-                style={s.qrImage}
-                resizeMode="contain"
-              />
+            <Text style={s.hint}>
+              Arahkan kamera ke QR statis di pintu masuk gym untuk check-in
+            </Text>
+
+            {/* 1. Memeriksa izin kamera */}
+            {!permission ? (
+              <View style={s.permissionBox}>
+                <ActivityIndicator size="large" color={colors.cta} />
+                <Text style={s.permissionText}>Memeriksa izin kamera...</Text>
+              </View>
+            ) : !permission.granted ? (
+              /* 2. Izin kamera belum diberikan */
+              <View style={s.permissionBox}>
+                <Ionicons
+                  name="camera-outline"
+                  size={44}
+                  color={colors.textMuted}
+                />
+                <Text style={s.permissionText}>
+                  TriGym membutuhkan akses kamera untuk memindai QR check-in
+                  gym.
+                </Text>
+                <PressableScale
+                  onPress={requestPermission}
+                  style={common.primaryButton}
+                >
+                  <Text style={common.primaryButtonText}>IZINKAN KAMERA</Text>
+                </PressableScale>
+              </View>
+            ) : (
+              /* 3. Kamera aktif untuk scan QR */
+              <View style={s.cameraBox}>
+                <CameraView
+                  style={s.camera}
+                  facing="back"
+                  enableTorch={torchOn}
+                  barcodeScannerSettings={{
+                    barcodeTypes: ["qr"],
+                  }}
+                  onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
+                />
+                <View pointerEvents="none" style={s.scanOverlay}>
+                  <View style={s.scanGuide} />
+                </View>
+              </View>
+            )}
+
+            <View style={s.memberInfoRow}>
+              <Ionicons name="person-circle" size={18} color={colors.textSoft} />
+              <Text style={s.name}>{currentMember.name}</Text>
+              <Text style={s.code}>· {currentMember.code}</Text>
             </View>
-            <Text style={s.name}>{currentMember.name}</Text>
-            <Text style={s.code}>{currentMember.code}</Text>
           </View>
+
+          {/* Pesan hasil scan */}
+          {scanResult && (
+            <View style={s.resultBox}>
+              <Ionicons
+                name={scanResult.ok ? "checkmark-circle" : "alert-circle"}
+                size={20}
+                color={scanResult.ok ? colors.mint : colors.warning}
+              />
+              <Text
+                style={[
+                  s.resultText,
+                  { color: scanResult.ok ? colors.mint : colors.warning },
+                ]}
+              >
+                {scanResult.text}
+              </Text>
+            </View>
+          )}
         </View>
       </FadeInView>
 
-      <FadeInView delay={120}>
-        <View style={s.demoBox}>
-          <Text style={s.demoTitle}>MODE DEMO</Text>
-          <Text style={s.demoText}>
-            Scanner belum tersedia. Tekan tombol di bawah untuk berpura-pura
-            petugas sudah memindai QR kamu.
-          </Text>
-          {message && <Text style={common.note}>{message}</Text>}
-          <View style={common.buttonRow}>
-            {/* back: kembali ke halaman sebelumnya (home) */}
+      {/* Tombol aksi bawah */}
+      <FadeInView delay={100}>
+        <View style={common.buttonRow}>
+          <PressableScale
+            onPress={() => router.back()}
+            style={[common.secondaryButton, common.grow1]}
+          >
+            <Text style={common.secondaryButtonText}>KEMBALI</Text>
+          </PressableScale>
+
+          {permission?.granted && !scanned && (
             <PressableScale
-              onPress={() => router.back()}
-              style={[common.secondaryButton, common.grow1]}
-            >
-              <Text style={common.secondaryButtonText}>KEMBALI</Text>
-            </PressableScale>
-            <PressableScale
-              onPress={handleSimulateScan}
-              disabled={myActiveVisit !== null}
+              onPress={handleToggleTorch}
               style={[
-                common.primaryButton,
-                common.grow2,
+                common.secondaryButton,
+                common.grow1,
+                s.torchButton,
                 myActiveVisit !== null && common.disabled,
               ]}
+              disabled={myActiveVisit !== null}
             >
-              <Text style={common.primaryButtonText}>
-                {myActiveVisit ? "SUDAH CHECK-IN" : "SIMULASI SCAN"}
+              <Ionicons
+                name={torchOn ? "flashlight" : "flashlight-outline"}
+                size={16}
+                color={colors.pillText}
+              />
+              <Text style={common.secondaryButtonText}>
+                {torchOn ? "SENTER ON" : "SENTER"}
               </Text>
             </PressableScale>
-          </View>
+          )}
+
+          {scanned && !scanResult?.ok && (
+            <PressableScale
+              onPress={handleResetScan}
+              style={[common.primaryButton, common.grow2]}
+            >
+              <Text style={common.primaryButtonText}>SCAN ULANG</Text>
+            </PressableScale>
+          )}
         </View>
       </FadeInView>
     </Screen>

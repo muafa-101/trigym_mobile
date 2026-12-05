@@ -23,7 +23,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { Animated, Text, View } from "react-native";
-import { useAuth } from "@/context/AuthContext";
+
 import { CrowdStatusCard } from "@/components/gym/CrowdStatusCard";
 import { MemberCard } from "@/components/gym/MemberCard";
 import { MotivationCard } from "@/components/gym/MotivationCard";
@@ -32,11 +32,17 @@ import { FadeInView } from "@/components/ui/FadeInView";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { Screen } from "@/components/ui/Screen";
 import { useGym } from "@/context/GymContext";
+import { useAuth } from "@/context/AuthContext";
 import { useTheme, useThemedStyles } from "@/context/ThemeContext";
+
+
+
+
 import { createCommonStyles } from "@/styles/common_styles";
 import { createStyles } from "@/styles/home_styles";
 import { formatTime } from "@/utils/dateHelpers";
 import { getMembershipStatus } from "@/utils/gymHelpers";
+import { triggerLightHaptic } from "@/utils/haptics";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -106,7 +112,7 @@ export default function HomeScreen() {
                 {myActiveVisit
                   ? `Masuk pukul ${formatTime(new Date(myActiveVisit.checkInAt))}`
                   : membership.isActive
-                    ? "Tunjukkan QR ke petugas untuk masuk"
+                    ? "Pindai QR di pintu gym untuk masuk"
                     : "Membership berakhir, perpanjang dulu"}
               </Text>
             </View>
@@ -115,7 +121,10 @@ export default function HomeScreen() {
 
           {myActiveVisit ? (
             <PressableScale
-              onPress={() => checkOut(currentMember.id)}
+              onPress={() => {
+                triggerLightHaptic();
+                checkOut(currentMember.id);
+              }}
               style={[common.dangerButton, s.sessionButton]}
             >
               <Text style={common.dangerButtonText}>CHECK-OUT</Text>
@@ -130,7 +139,7 @@ export default function HomeScreen() {
                 !membership.isActive && common.disabled,
               ]}
             >
-              <Text style={common.primaryButtonText}>TAMPILKAN QR</Text>
+              <Text style={common.primaryButtonText}>SCAN QR</Text>
             </PressableScale>
           )}
         </View>

@@ -27,6 +27,9 @@ export const CURRENT_MEMBER_ID = "m1";
 // Lupa check-out? Sesi otomatis dianggap selesai setelah sekian jam.
 export const AUTO_CHECKOUT_HOURS = 2;
 
+// Kode QR statis yang dipasang di pintu masuk gym untuk check-in member.
+export const GYM_STATIC_QR_CODE = "TRIGYM-CHECKIN";
+
 /* ------------------------------------------------------------------
  * Streak mingguan
  * Satu minggu dianggap "tercapai" kalau member latihan di
