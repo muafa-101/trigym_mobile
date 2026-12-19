@@ -24,10 +24,44 @@ import {Stack, useRouter, useSegments} from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
 import { ThemeToggleButton } from "@/components/ui/ThemeToggleButton";
-import { GymProvider } from "@/context/GymContext";
+import { GymProvider, useGym } from "@/context/GymContext";
 import {AuthProvider, useAuth} from "@/context/AuthContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
+import {
+    dismissCheckInNotification,
+    showCheckInNotification,
+} from "@/notifications/checkInNotification";
+import { configureNotificationHandler } from "@/notifications/notificationConfig";
+import { useNotificationListeners } from "@/notifications/notificationListeners";
 import {ActivityIndicator, View} from "react-native";
+
+// Konfigurasi handler notifikasi foreground sekali saat aplikasi dimuat
+configureNotificationHandler();
+
+/**
+ * Komponen non-visual untuk:
+ *   1. Mendengarkan notifikasi masuk & tap notifikasi (in-app routing).
+ *   2. Mensinkronkan notifikasi statis check-in dengan status `myActiveVisit`.
+ */
+function NotificationBridge() {
+    useNotificationListeners();
+    const { myActiveVisit, currentMember } = useGym();
+
+    useEffect(() => {
+        if (myActiveVisit) {
+            showCheckInNotification(
+                myActiveVisit.checkInAt,
+                currentMember.name,
+            ).catch((err) => {
+                console.warn("Gagal menampilkan notifikasi check-in:", err);
+            });
+        } else {
+            dismissCheckInNotification().catch(() => {});
+        }
+    }, [myActiveVisit, currentMember.name]);
+
+    return null;
+}
 
 /**
  * Stack dipisah jadi komponen sendiri karena ia perlu membaca warna
@@ -76,6 +110,9 @@ function ThemedStack() {
 
     return (
         <>
+            {/* Listener notifikasi & sinkronisasi notifikasi statis check-in */}
+            {isAuthenticated && <NotificationBridge />}
+
             {/* Warna ikon baterai/jam di status bar HP */}
             <StatusBar style={isDark ? "light" : "dark"} />
 

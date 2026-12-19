@@ -14,6 +14,7 @@
 import { useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { Text, View } from "react-native";
+import { PushTokenCard } from "@/components/admin/PushTokenCard";
 import { CrowdStatusCard } from "@/components/gym/CrowdStatusCard";
 import { FadeInView } from "@/components/ui/FadeInView";
 import { PressableScale } from "@/components/ui/PressableScale";
@@ -133,6 +134,11 @@ export default function AdminDashboardScreen() {
             );
           })}
         </View>
+      </FadeInView>
+
+      {/* ---------- Push Token & Remote Push ---------- */}
+      <FadeInView delay={240}>
+        <PushTokenCard />
       </FadeInView>
 
       {/* ---------- Keluar ---------- */}

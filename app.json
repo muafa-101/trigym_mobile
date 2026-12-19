@@ -17,7 +17,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.kharismaaditya.trigymhebat"
     },
     "web": {
       "output": "static",
@@ -43,11 +48,23 @@
         {
           "cameraPermission": "Izinkan TriGym mengakses kamera untuk memindai QR check-in gym."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a07a85a2-2655-4d8a-864f-05aa878493d7"
+      }
+    },
+    "owner": "kharismaaditya"
   }
 }

@@ -11,17 +11,65 @@
  *   - 🌐 Online  = data berhasil diambil dari internet (API quotable.io)
  *   - 📱 Offline = fallback lokal dipakai karena tidak ada koneksi
  */
-import React from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { useTheme } from "@/context/ThemeContext";
 import { useMotivationQuote } from "@/hooks/useMotivationQuote";
+import {
+  disableMotivationNotifications,
+  enableMotivationNotifications,
+  isMotivationNotifEnabled,
+} from "@/notifications/motivationNotification";
 import { ThemeColors } from "@/const/theme";
 
 export const MotivationCard: React.FC = () => {
   const { colors } = useTheme();
   const s = createStyles(colors);
   const { quote, loading, refresh } = useMotivationQuote();
+  const [notifEnabled, setNotifEnabled] = useState(false);
+  const [notifBusy, setNotifBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    isMotivationNotifEnabled().then((enabled) => {
+      if (active) setNotifEnabled(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleNotif = async () => {
+    if (notifBusy) return;
+    setNotifBusy(true);
+    try {
+      if (notifEnabled) {
+        await disableMotivationNotifications();
+        setNotifEnabled(false);
+        Alert.alert(
+          "Notifikasi Dinonaktifkan",
+          "Pengingat motivasi harian pukul 07.00 & 11.00 telah dimatikan.",
+        );
+      } else {
+        const res = await enableMotivationNotifications();
+        if (res.ok) {
+          setNotifEnabled(true);
+          Alert.alert(
+            "Notifikasi Diaktifkan",
+            "Kutipan motivasi akan muncul otomatis setiap hari pukul 07.00 dan 11.00 pagi.",
+          );
+        } else {
+          Alert.alert(
+            "Tidak Bisa Mengaktifkan",
+            res.reason ?? "Gagal menjadwalkan notifikasi motivasi.",
+          );
+        }
+      }
+    } finally {
+      setNotifBusy(false);
+    }
+  };
 
   return (
     <View style={s.card}>
@@ -56,6 +104,21 @@ export const MotivationCard: React.FC = () => {
       <PressableScale onPress={refresh} disabled={loading} style={s.refreshBtn}>
         <Text style={s.refreshText}>
           {loading ? "Memuat..." : "KUTIPAN BARU"}
+        </Text>
+      </PressableScale>
+
+      {/* Tombol toggle notifikasi motivasi harian (07.00 & 11.00) */}
+      <PressableScale
+        onPress={handleToggleNotif}
+        disabled={notifBusy}
+        style={[s.notifBtn, notifEnabled ? s.notifBtnOn : s.notifBtnOff]}
+      >
+        <Text style={s.notifBtnText}>
+          {notifBusy
+            ? "Menyimpan..."
+            : notifEnabled
+              ? "🔔 NOTIF MOTIVASI: AKTIF (07.00 & 11.00)"
+              : "🔕 AKTIFKAN NOTIF MOTIVASI (07.00 & 11.00)"}
         </Text>
       </PressableScale>
     </View>
@@ -124,6 +187,26 @@ function createStyles(c: ThemeColors) {
       color: c.ctaText,
       fontSize: 13,
       fontWeight: "800",
+    },
+    notifBtn: {
+      borderRadius: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 10,
+      alignItems: "center",
+    },
+    notifBtnOn: {
+      backgroundColor: c.deep,
+      borderWidth: 1,
+      borderColor: c.mint,
+    },
+    notifBtnOff: {
+      backgroundColor: c.navy,
+    },
+    notifBtnText: {
+      color: c.textSoft,
+      fontSize: 11,
+      fontWeight: "700",
+      textAlign: "center",
     },
   });
 }
