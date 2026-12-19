@@ -45,10 +45,14 @@ interface AuthContextValue {
   user: User | null;
   /** Profil member dari tabel profiles (null = belum dimuat / belum login) */
   profile: UserProfile | null;
+  /** Mode demo tanpa login Supabase ("member" | "admin" | null) */
+  demoRole: "member" | "admin" | null;
   /** True selama auth state pertama kali dimuat */
   loading: boolean;
   /** True selama profil sedang di-fetch dari Supabase */
   profileLoading: boolean;
+  /** Masuk mode demo tanpa login Supabase */
+  enterDemo: (role: "member" | "admin") => void;
   /** Login dengan email & password */
   signIn: (email: string, password: string) => Promise<AuthError | null>;
   /** Daftar akun baru: buat auth user + baris di tabel profiles */
@@ -57,7 +61,7 @@ interface AuthContextValue {
     password: string,
     name: string
   ) => Promise<{ error: AuthError | null; needsConfirmation: boolean }>;
-  /** Logout */
+  /** Logout (juga keluar dari mode demo) */
   signOut: () => Promise<void>;
 }
 
@@ -72,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [demoRole, setDemoRole] = useState<"member" | "admin" | null>(null);
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
 
@@ -166,9 +171,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user, fetchProfile]);
 
+  /* ---- enterDemo ---- */
+  const enterDemo = useCallback((role: "member" | "admin") => {
+    setDemoRole(role);
+  }, []);
+
   /* ---- signIn ---- */
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error) setDemoRole(null);
     return error;
   }, []);
 
@@ -228,6 +239,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(null);
       setUser(null);
       setProfile(null);
+      setDemoRole(null);
     }
   }, []);
 
@@ -235,8 +247,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     session,
     user,
     profile,
+    demoRole,
     loading,
     profileLoading,
+    enterDemo,
     signIn,
     signUp,
     signOut,

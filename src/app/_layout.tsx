@@ -73,26 +73,28 @@ const PUBLIC_ROUTES = new Set(["login", "signup"]);
 
 function ThemedStack() {
     const { colors, isDark } = useTheme();
-    const { session, loading } = useAuth();
+    const { session, profile, profileLoading, demoRole, loading } = useAuth();
     const router = useRouter();
     const segments = useSegments();
 
-    const isAuthenticated = Boolean(session);
+    const hasAccess = Boolean(session) || demoRole !== null;
+    const isAdmin = session ? profile?.role === "admin" : demoRole === "admin";
+    const waitingForProfile = Boolean(session) && (profileLoading || !profile);
 
     useEffect(() => {
-        if (loading) return;
+        if (loading || waitingForProfile) return;
 
         const currentRoute = segments[0] ?? "index";
         const isPublicRoute = PUBLIC_ROUTES.has(currentRoute);
 
-        if (!isAuthenticated && !isPublicRoute) {
+        if (!hasAccess && !isPublicRoute) {
             router.replace("/login");
-        } else if (isAuthenticated && isPublicRoute) {
-            router.replace("/home");
+        } else if (hasAccess && isPublicRoute) {
+            router.replace(isAdmin ? "/admin" : "/home");
         }
-    }, [loading, isAuthenticated, segments, router]);
+    }, [loading, waitingForProfile, hasAccess, isAdmin, segments, router]);
 
-    if (loading) {
+    if (loading || waitingForProfile) {
         return (
             <View
                 style={{
@@ -111,7 +113,7 @@ function ThemedStack() {
     return (
         <>
             {/* Listener notifikasi & sinkronisasi notifikasi statis check-in */}
-            {isAuthenticated && <NotificationBridge />}
+            {hasAccess && <NotificationBridge />}
 
             {/* Warna ikon baterai/jam di status bar HP */}
             <StatusBar style={isDark ? "light" : "dark"} />
@@ -128,7 +130,7 @@ function ThemedStack() {
             >
                 {/* Halaman publik */}
                 <Stack.Screen name="index" options={{ headerShown: false }} />
-                <Stack.Protected guard={!isAuthenticated}>
+                <Stack.Protected guard={!hasAccess}>
                     <Stack.Screen
                         name="login"
                         options={{
@@ -145,8 +147,8 @@ function ThemedStack() {
                     />
                 </Stack.Protected>
 
-                {/* Halaman terproteksi (wajib login) */}
-                <Stack.Protected guard={isAuthenticated}>
+                {/* Halaman terproteksi (login atau mode demo) */}
+                <Stack.Protected guard={hasAccess}>
                     <Stack.Screen
                         name="home"
                         options={{

@@ -40,7 +40,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const s = useThemedStyles(createLoginPageStyles);
   const { colors } = useTheme();
-  const { signIn, loading, session } = useAuth();
+  const { signIn, enterDemo, loading, session, demoRole, profile, profileLoading } = useAuth();
 
   /* ---- State form ---- */
   const [email, setEmail] = useState("");
@@ -52,12 +52,16 @@ export default function LoginScreen() {
   /* ---- Ref untuk pindah fokus email -> password ---- */
   const passwordRef = useRef<TextInputInstance>(null);
 
-  /* ---- Redirect jika sudah login ---- */
+  /* ---- Redirect jika sudah login / mode demo ---- */
   useEffect(() => {
-    if (!loading && session) {
-      router.replace("/home");
+    if (loading) return;
+    if (session) {
+      if (profileLoading || !profile) return;
+      router.replace(profile.role === "admin" ? "/admin" : "/home");
+    } else if (demoRole) {
+      router.replace(demoRole === "admin" ? "/admin" : "/home");
     }
-  }, [loading, session, router]);
+  }, [loading, session, demoRole, profile, profileLoading, router]);
 
   /* ---- Handler login Supabase ---- */
   const handleLogin = useCallback(async () => {
@@ -96,11 +100,11 @@ export default function LoginScreen() {
   }, [email, password, signIn]);
 
   /* ---- Demo langsung (tanpa login Supabase) ---- */
-  const goMember = useCallback(() => router.replace("/home"), [router]);
-  const goAdmin = useCallback(() => router.replace("/admin"), [router]);
+  const goMember = useCallback(() => enterDemo("member"), [enterDemo]);
+  const goAdmin = useCallback(() => enterDemo("admin"), [enterDemo]);
 
-  /* Jika session sudah ada, tampilkan loading sementara redirect */
-  if (!loading && session) {
+  /* Jika session atau mode demo sudah ada, tampilkan loading sementara redirect */
+  if (!loading && (session || demoRole)) {
     return null;
   }
 

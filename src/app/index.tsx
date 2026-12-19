@@ -17,20 +17,22 @@ import { useTheme } from "@/context/ThemeContext";
 
 export default function IndexScreen() {
   const router = useRouter();
-  const { session, loading } = useAuth();
+  const { session, profile, profileLoading, demoRole, loading } = useAuth();
   const { colors } = useTheme();
 
   useEffect(() => {
     if (loading) return; // tunggu auth selesai dicek
 
     if (session) {
-      // Sudah login -> langsung ke dashboard member
-      router.replace("/home");
+      if (profileLoading || !profile) return;
+      router.replace(profile.role === "admin" ? "/admin" : "/home");
+    } else if (demoRole) {
+      router.replace(demoRole === "admin" ? "/admin" : "/home");
     } else {
       // Belum login -> ke halaman login
       router.replace("/login");
     }
-  }, [loading, session, router]);
+  }, [loading, session, profile, profileLoading, demoRole, router]);
 
   // Tampilkan spinner kecil sementara redirect
   return (

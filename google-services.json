@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "55243437091",
+    "project_id": "trigym-hebat",
+    "storage_bucket": "trigym-hebat.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:55243437091:android:451d14b7af05f95fa4ed96",
+        "android_client_info": {
+          "package_name": "com.kharismaaditya.trigymhebat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDXkcZMm18W2YalZKnPkw1WNb0IX_ln3ZE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
