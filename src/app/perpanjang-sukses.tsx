@@ -45,7 +45,9 @@ export default function PerpanjangSuksesScreen() {
       </FadeInView>
 
       <PressableScale
-        onPress={() => router.back()}
+        onPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/home")
+        }
         style={common.primaryButton}
       >
         <Text style={common.primaryButtonText}>KEMBALI KE HOME</Text>

@@ -3,17 +3,19 @@
 // Global authentication context.
 // Menggunakan Supabase Auth: email/password signIn, signUp, signOut.
 // Juga menyediakan data `user` (Supabase Auth User) dan `profile`
-// (data tambahan member dari tabel `profiles` di Supabase).
+// (data tambahan member dari tabel `members` di Supabase).
 //
-// Tabel `profiles` di Supabase harus punya kolom:
-//   id         uuid  PRIMARY KEY (sama dengan auth.users.id)
-//   name       text
-//   code       text   (nomor member)
+// Tabel `members` di Supabase punya kolom:
+//   id          text  PRIMARY KEY
+//   user_id     uuid  REFERENCES auth.users(id)
+//   name        text
+//   email       text
+//   code        text  (nomor member)
 //   valid_until date  (masa berlaku membership, format "YYYY-MM-DD")
-//   role        text  ("member" | "admin") -- opsional, default "member"
+//   role        text  ("member" | "admin")
 //
-// Kalau tabel belum ada, app tetap jalan dengan fallback data dari
-// Supabase Auth user metadata.
+// Kalau tabel belum ada / error jaringan, app tetap jalan dengan
+// fallback data dari Supabase Auth user metadata.
 // -------------------------------------------------------------------
 
 import React, {
@@ -73,19 +75,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [profileLoading, setProfileLoading] = useState(false);
 
-  /* ---- Fetch profil dari tabel profiles ---- */
+  /* ---- Fetch profil dari tabel members ---- */
   const fetchProfile = useCallback(async (userId: string, userEmail: string, userName?: string) => {
     setProfileLoading(true);
     try {
       const { data, error } = await supabase
-        .from("profiles")
-        .select("id, name, code, valid_until, role")
-        .eq("id", userId)
-        .single();
+        .from("members")
+        .select("id, user_id, name, email, code, valid_until, role")
+        .or(`user_id.eq.${userId},id.eq.${userId}`)
+        .maybeSingle();
 
       if (error || !data) {
-        // Profil belum ada (misalnya signup baru atau tabel belum dibuat):
-        // buat fallback dari data Auth user
         const fallback: UserProfile = {
           id: userId,
           name: userName || userEmail.split("@")[0],
@@ -101,7 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProfile({
           id: data.id,
           name: data.name ?? (userName || userEmail.split("@")[0]),
-          email: userEmail,
+          email: data.email ?? userEmail,
           code: data.code ?? generateMemberCode(),
           validUntil: data.valid_until ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
             .toISOString()
@@ -110,7 +110,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       }
     } catch {
-      // Network error – tampilkan fallback supaya app tetap bisa dipakai
       setProfile({
         id: userId,
         name: userName || userEmail.split("@")[0],
@@ -127,45 +126,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /* ---- Listener auth state ---- */
+  // Jangan await query Supabase di dalam onAuthStateChange (bisa deadlock di supabase-js v2).
   useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (_event, newSession) => {
+      (_event, newSession) => {
         setSession(newSession);
         setUser(newSession?.user ?? null);
-
-        if (newSession?.user) {
-          const u = newSession.user;
-          await fetchProfile(
-            u.id,
-            u.email ?? "",
-            u.user_metadata?.name as string | undefined
-          );
-        } else {
-          setProfile(null);
-        }
+        if (!newSession?.user) setProfile(null);
       }
     );
 
-    // Cek session awal
-    supabase.auth.getSession().then(async ({ data: { session: current } }) => {
+    supabase.auth.getSession().then(({ data: { session: current } }) => {
       setSession(current);
       setUser(current?.user ?? null);
-
-      if (current?.user) {
-        const u = current.user;
-        await fetchProfile(
-          u.id,
-          u.email ?? "",
-          u.user_metadata?.name as string | undefined
-        );
-      }
+      if (!current?.user) setProfile(null);
       setLoading(false);
     });
 
     return () => {
       authListener?.subscription.unsubscribe();
     };
-  }, [fetchProfile]);
+  }, []);
+
+  /* ---- Fetch profil setiap kali user login/ganti ---- */
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const id = setTimeout(() => {
+      if (!active) return;
+      void fetchProfile(
+        user.id,
+        user.email ?? "",
+        user.user_metadata?.name as string | undefined
+      );
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(id);
+    };
+  }, [user, fetchProfile]);
 
   /* ---- signIn ---- */
   const signIn = useCallback(async (email: string, password: string) => {
@@ -194,15 +193,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const userId = data.user?.id;
 
-      // 2. Buat baris profil di tabel profiles
+      // 2. Pastikan baris member ada di tabel members (fallback jika trigger belum aktif)
       if (userId) {
-        await supabase.from("profiles").upsert({
-          id: userId,
-          name,
-          code: memberCode,
-          valid_until: validUntil,
-          role: "member",
-        });
+        await supabase.from("members").upsert(
+          {
+            id: userId,
+            user_id: userId,
+            name,
+            email,
+            code: memberCode,
+            valid_until: validUntil,
+            role: "member",
+          },
+          { onConflict: "email", ignoreDuplicates: true }
+        );
       }
 
       // Supabase kadang memerlukan konfirmasi email.
@@ -215,10 +219,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   /* ---- signOut ---- */
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
-    setSession(null);
-    setUser(null);
-    setProfile(null);
+    try {
+      await supabase.auth.signOut();
+    } catch (err) {
+      console.warn("Gagal signOut di server, menghapus sesi lokal:", err);
+    } finally {
+      // Pastikan state lokal selalu bersih agar tidak nyangkut saat logout.
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+    }
   }, []);
 
   const value: AuthContextValue = {

@@ -19,6 +19,7 @@
  * Catatan keamanan: secret key gateway TIDAK BOLEH ditaruh di app.
  * Simpan di server.
  */
+import { supabase } from "@/services/supabaseClient";
 import { MembershipPlan } from "@/types/gym";
 
 export interface PaymentRequest {
@@ -35,11 +36,28 @@ export interface PaymentResult {
 export async function payForMembership(
   request: PaymentRequest,
 ): Promise<PaymentResult> {
-  // PLACEHOLDER: simulasi menunggu proses pembayaran
-  await new Promise((resolve) => setTimeout(resolve, 1200));
+  const transactionId = `DEMO-${request.memberId}-${Date.now()}`;
+
+  // shortcut: pembayaran masih simulasi (tanpa payment gateway), langsung catat success ke Supabase
+  const { error } = await supabase.from("payments").insert({
+    member_id: request.memberId,
+    plan_id: request.plan.id,
+    amount: request.plan.price,
+    months: request.plan.months,
+    status: "success",
+    transaction_id: transactionId,
+    payment_method: "qris",
+  });
+
+  if (error) {
+    return {
+      success: false,
+      message: error.message || "Gagal menyimpan transaksi pembayaran.",
+    };
+  }
 
   return {
     success: true,
-    transactionId: `DEMO-${request.memberId}-${Date.now()}`,
+    transactionId,
   };
 }

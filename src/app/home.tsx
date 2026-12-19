@@ -54,11 +54,17 @@ export default function HomeScreen() {
 
   const membership = getMembershipStatus(currentMember.validUntil);
 
-  /* ---------- Handler keluar: signOut Supabase lalu ke halaman login ---------- */
+  /* ---------- Handler keluar: _layout.tsx otomatis redirect saat session null ---------- */
+  const [loggingOut, setLoggingOut] = useState(false);
   const handleLogout = useCallback(async () => {
-    await signOut();
-    router.replace("/login");
-  }, [signOut, router]);
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await signOut();
+    } finally {
+      setLoggingOut(false);
+    }
+  }, [loggingOut, signOut]);
 
   /* ---------- useState: pop up streak sedang terbuka atau tidak ---------- */
   const [streakOpen, setStreakOpen] = useState(false);
@@ -205,9 +211,12 @@ export default function HomeScreen() {
       <FadeInView delay={300}>
         <PressableScale
           onPress={handleLogout}
-          style={common.secondaryButton}
+          disabled={loggingOut}
+          style={[common.secondaryButton, loggingOut && common.disabled]}
         >
-          <Text style={common.secondaryButtonText}>KELUAR</Text>
+          <Text style={common.secondaryButtonText}>
+            {loggingOut ? "KELUAR..." : "KELUAR"}
+          </Text>
         </PressableScale>
       </FadeInView>
 

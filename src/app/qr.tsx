@@ -88,7 +88,7 @@ export default function QrScreen() {
       return;
     }
 
-    const result = checkIn(currentMember.id);
+    const result = await checkIn(currentMember.id);
 
     if (result === "ok") {
       await triggerSuccessHaptic();
@@ -111,6 +111,12 @@ export default function QrScreen() {
       setScanResult({
         ok: false,
         text: "Membership sudah berakhir. Perpanjang dulu dari halaman home.",
+      });
+    } else if (result === "error") {
+      await triggerErrorHaptic();
+      setScanResult({
+        ok: false,
+        text: "Gagal menyimpan check-in ke database. Coba lagi.",
       });
     } else {
       await triggerErrorHaptic();

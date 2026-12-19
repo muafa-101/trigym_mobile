@@ -19,7 +19,6 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { FadeInView } from "@/components/ui/FadeInView";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { Screen } from "@/components/ui/Screen";
-import { MEMBERSHIP_PLANS } from "@/const/gymConfig";
 import { useGym } from "@/context/GymContext";
 import { useTheme, useThemedStyles } from "@/context/ThemeContext";
 import { payForMembership } from "@/services/paymentService";
@@ -33,20 +32,24 @@ export default function PerpanjangScreen() {
   const s = useThemedStyles(createStyles);
   const common = useThemedStyles(createCommonStyles);
   const { colors } = useTheme();
-  const { currentMember, extendMembership } = useGym();
+  const { currentMember, plans, extendMembership } = useGym();
 
   // useState: paket yang dipilih, sedang membayar atau tidak, pesan error
-  const [selectedId, setSelectedId] = useState<string>(MEMBERSHIP_PLANS[0].id);
+  const [selectedId, setSelectedId] = useState<string>(plans[0]?.id ?? "");
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Paket terpilih + tanggal berlaku barunya (pratinjau)
   const selectedPlan =
-    MEMBERSHIP_PLANS.find((p) => p.id === selectedId) ?? MEMBERSHIP_PLANS[0];
-  const newDate = getExtendedDate(currentMember.validUntil, selectedPlan.months);
+    plans.find((p) => p.id === selectedId) ?? plans[0];
+  const activePlanId = selectedPlan?.id ?? "";
+  const newDate = selectedPlan
+    ? getExtendedDate(currentMember.validUntil, selectedPlan.months)
+    : currentMember.validUntil;
   const status = getMembershipStatus(currentMember.validUntil);
 
   async function handlePay() {
+    if (!selectedPlan || paying) return;
     setPaying(true);
     setError(null);
 
@@ -62,8 +65,13 @@ export default function PerpanjangScreen() {
         return;
       }
 
-      // Pembayaran berhasil -> perbarui masa berlaku
-      extendMembership(currentMember.id, selectedPlan.months);
+      // Pembayaran berhasil -> perbarui masa berlaku di Supabase
+      const extended = await extendMembership(currentMember.id, selectedPlan.months);
+      if (!extended) {
+        setError("Pembayaran tercatat, tapi gagal memperbarui masa berlaku. Hubungi admin.");
+        setPaying(false);
+        return;
+      }
       // replace: ganti halaman ini dengan halaman sukses (tidak menumpuk)
       router.replace({
         pathname: "/perpanjang-sukses",
@@ -98,8 +106,8 @@ export default function PerpanjangScreen() {
             <Text style={common.sectionHeaderText}>Pilih Paket</Text>
           </View>
 
-          {MEMBERSHIP_PLANS.map((plan) => {
-            const isSelected = plan.id === selectedId;
+          {plans.map((plan) => {
+            const isSelected = plan.id === activePlanId;
             return (
               <PressableScale
                 key={plan.id}

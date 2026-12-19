@@ -40,8 +40,8 @@ export default function AdminScanScreen() {
   // useState: pesan hasil scan terakhir
   const [message, setMessage] = useState<ScanMessage | null>(null);
 
-  function handleScan(member: Member) {
-    const result = checkIn(member.id);
+  async function handleScan(member: Member) {
+    const result = await checkIn(member.id);
 
     if (result === "ok") {
       setMessage({ text: `${member.name} berhasil check-in.`, ok: true });
@@ -52,6 +52,11 @@ export default function AdminScanScreen() {
       });
     } else if (result === "already") {
       setMessage({ text: `${member.name} sudah check-in.`, ok: false });
+    } else if (result === "error") {
+      setMessage({
+        text: `Gagal menyimpan check-in ${member.name} ke database.`,
+        ok: false,
+      });
     } else {
       setMessage({ text: "Member tidak ditemukan.", ok: false });
     }

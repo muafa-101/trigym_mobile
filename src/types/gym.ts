@@ -39,7 +39,7 @@ export interface MembershipPlan {
 }
 
 /** Hasil percobaan check-in. */
-export type CheckInResult = "ok" | "expired" | "already" | "unknown";
+export type CheckInResult = "ok" | "expired" | "already" | "unknown" | "error";
 
 /** Ringkasan streak mingguan seorang member. */
 export interface StreakInfo {

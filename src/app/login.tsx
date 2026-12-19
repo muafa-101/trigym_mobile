@@ -91,10 +91,9 @@ export default function LoginScreen() {
       } else {
         setErrorMsg(error.message);
       }
-    } else {
-      router.replace("/home");
     }
-  }, [email, password, signIn, router]);
+    // Jika berhasil, _layout.tsx otomatis mengarahkan ke /home saat session terisi.
+  }, [email, password, signIn]);
 
   /* ---- Demo langsung (tanpa login Supabase) ---- */
   const goMember = useCallback(() => router.replace("/home"), [router]);

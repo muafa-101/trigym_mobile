@@ -12,7 +12,7 @@
  * aplikasi ini. Keduanya akan sama setelah ada server.
  */
 import { useRouter } from "expo-router";
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { Text, View } from "react-native";
 import { CrowdStatusCard } from "@/components/gym/CrowdStatusCard";
 import { FadeInView } from "@/components/ui/FadeInView";
@@ -42,10 +42,16 @@ export default function AdminDashboardScreen() {
     (st) => st.isActive && st.daysLeft <= EXPIRING_SOON_DAYS,
   ).length;
 
+  const [loggingOut, setLoggingOut] = useState(false);
   const handleLogout = useCallback(async () => {
-    await signOut();
-    router.replace("/login");
-  }, [signOut, router]);
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await signOut();
+    } finally {
+      setLoggingOut(false);
+    }
+  }, [loggingOut, signOut]);
 
   return (
     <Screen>
@@ -133,9 +139,12 @@ export default function AdminDashboardScreen() {
       <FadeInView delay={260}>
         <PressableScale
           onPress={handleLogout}
-          style={common.secondaryButton}
+          disabled={loggingOut}
+          style={[common.secondaryButton, loggingOut && common.disabled]}
         >
-          <Text style={common.secondaryButtonText}>KELUAR</Text>
+          <Text style={common.secondaryButtonText}>
+            {loggingOut ? "KELUAR..." : "KELUAR"}
+          </Text>
         </PressableScale>
       </FadeInView>
     </Screen>
