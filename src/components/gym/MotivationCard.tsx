@@ -11,9 +11,8 @@
  *   - 🌐 Online  = data berhasil diambil dari internet (API quotable.io)
  *   - 📱 Offline = fallback lokal dipakai karena tidak ada koneksi
  */
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/ui/PressableScale";
+import { ThemeColors } from "@/const/theme";
 import { useTheme } from "@/context/ThemeContext";
 import { useMotivationQuote } from "@/hooks/useMotivationQuote";
 import {
@@ -21,7 +20,8 @@ import {
   enableMotivationNotifications,
   isMotivationNotifEnabled,
 } from "@/notifications/motivationNotification";
-import { ThemeColors } from "@/const/theme";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 
 export const MotivationCard: React.FC = () => {
   const { colors } = useTheme();
@@ -49,7 +49,7 @@ export const MotivationCard: React.FC = () => {
         setNotifEnabled(false);
         Alert.alert(
           "Notifikasi Dinonaktifkan",
-          "Pengingat motivasi harian pukul 07.00 & 11.00 telah dimatikan.",
+          "Pengingat motivasi harian pukul 07.00 & 09.30 telah dimatikan.",
         );
       } else {
         const res = await enableMotivationNotifications();
@@ -57,7 +57,7 @@ export const MotivationCard: React.FC = () => {
           setNotifEnabled(true);
           Alert.alert(
             "Notifikasi Diaktifkan",
-            "Kutipan motivasi akan muncul otomatis setiap hari pukul 07.00 dan 11.00 pagi.",
+            "Kutipan motivasi akan muncul otomatis setiap hari pukul 07.00 dan 09.30 pagi.",
           );
         } else {
           Alert.alert(
@@ -117,8 +117,8 @@ export const MotivationCard: React.FC = () => {
           {notifBusy
             ? "Menyimpan..."
             : notifEnabled
-              ? "🔔 NOTIF MOTIVASI: AKTIF (07.00 & 11.00)"
-              : "🔕 AKTIFKAN NOTIF MOTIVASI (07.00 & 11.00)"}
+              ? "🔔 NOTIF MOTIVASI: AKTIF (07.00 & 09.30)"
+              : "🔕 AKTIFKAN NOTIF MOTIVASI (07.00 & 09.30)"}
         </Text>
       </PressableScale>
     </View>

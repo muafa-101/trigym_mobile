@@ -164,6 +164,10 @@ function ThemedStack() {
                         options={{ title: "Perpanjang Membership" }}
                     />
                     <Stack.Screen
+                        name="perpanjang-qris"
+                        options={{ title: "Pembayaran QRIS" }}
+                    />
+                    <Stack.Screen
                         name="perpanjang-sukses"
                         options={{
                             title: "Berhasil",

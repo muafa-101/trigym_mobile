@@ -42,7 +42,7 @@ export async function triggerErrorHaptic(): Promise<void> {
 /** Getaran ringan untuk interaksi tombol (misal toggle flash / check-out). */
 export async function triggerLightHaptic(): Promise<void> {
   try {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   } catch {
     // Abaikan jika perangkat tidak mendukung haptic
   }

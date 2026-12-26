@@ -15,9 +15,6 @@
  *   - Menggunakan trigger `SchedulableTriggerInputTypes.DAILY` agar
  *     berulang otomatis setiap hari pada jam yang ditentukan.
  */
-import * as Notifications from "expo-notifications";
-import * as SecureStore from "expo-secure-store";
-import { Platform } from "react-native";
 import {
   ensureNotificationPermissions,
   hasNotificationChannel,
@@ -25,12 +22,15 @@ import {
   TriGymNotificationData,
 } from "@/notifications/notificationConfig";
 import { fetchMotivationQuote } from "@/services/quoteService";
+import * as Notifications from "expo-notifications";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 
 const MOTIVATION_ENABLED_KEY = "trigym_motivation_notif_enabled";
 
 /** Daftar identifier tetap supaya mudah dibatalkan saat user toggle OFF. */
 export const MOTIVATION_SCHEDULES = [
-  { id: "trigym-motivation-07", hour: 7, minute: 0, label: "07.00" },
+  { id: "trigym-motivation-07", hour: 9, minute: 32, label: "09.32" },
   { id: "trigym-motivation-11", hour: 11, minute: 0, label: "11.00" },
 ] as const;
 
@@ -57,7 +57,10 @@ export async function isMotivationNotifEnabled(): Promise<boolean> {
  */
 export async function enableMotivationNotifications(): Promise<MotivationScheduleResult> {
   if (Platform.OS === "web") {
-    return { ok: false, reason: "Notifikasi terjadwal hanya tersedia di Android/iOS." };
+    return {
+      ok: false,
+      reason: "Notifikasi terjadwal hanya tersedia di Android/iOS.",
+    };
   }
 
   const granted = await ensureNotificationPermissions();

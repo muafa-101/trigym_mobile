@@ -75,4 +75,64 @@ export const createStyles = (c: ThemeColors) =>
       textAlign: "center",
     },
     successDate: { color: c.mint, fontSize: 22, fontWeight: "800" },
+
+    /* Halaman QRIS */
+    qrisBody: { alignItems: "center", gap: 12, paddingVertical: 8 },
+    qrisMerchant: { color: c.text, fontSize: 16, fontWeight: "800" },
+    qrisAmount: { color: c.mint, fontSize: 24, fontWeight: "800" },
+    qrisSub: {
+      color: c.textSoft,
+      fontSize: 12,
+      textAlign: "center",
+      lineHeight: 18,
+    },
+    qrisFrame: {
+      backgroundColor: c.white,
+      borderRadius: 16,
+      padding: 16,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    qrisTxId: {
+      color: c.textMuted,
+      fontSize: 11,
+      fontWeight: "600",
+    },
+    qrisStatusBox: {
+      width: "100%",
+      backgroundColor: c.deep,
+      borderRadius: 12,
+      padding: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+    },
+    qrisStatusText: {
+      color: c.textSoft,
+      fontSize: 13,
+      fontWeight: "600",
+    },
+    qrisTimer: {
+      color: c.warning,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    qrisDemoBox: {
+      backgroundColor: c.deep,
+      borderRadius: 14,
+      padding: 12,
+      gap: 8,
+    },
+    qrisDemoTitle: {
+      color: c.warning,
+      fontSize: 11,
+      fontWeight: "800",
+      letterSpacing: 0.8,
+    },
+    qrisDemoText: {
+      color: c.textSoft,
+      fontSize: 12,
+      lineHeight: 17,
+    },
   });

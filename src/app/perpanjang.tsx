@@ -13,7 +13,7 @@
  * Pembayarannya masih PLACEHOLDER. Ganti isi paymentService.ts dengan
  * payment gateway; halaman ini tidak perlu diubah.
  */
-import { useRouter } from "expo-router";
+import { RelativePathString, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { FadeInView } from "@/components/ui/FadeInView";
@@ -21,7 +21,7 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { Screen } from "@/components/ui/Screen";
 import { useGym } from "@/context/GymContext";
 import { useTheme, useThemedStyles } from "@/context/ThemeContext";
-import { payForMembership } from "@/services/paymentService";
+import { createPendingPayment } from "@/services/paymentService";
 import { createCommonStyles } from "@/styles/common_styles";
 import { createStyles } from "@/styles/perpanjang_styles";
 import { formatISODate, getExtendedDate } from "@/utils/dateHelpers";
@@ -32,7 +32,7 @@ export default function PerpanjangScreen() {
   const s = useThemedStyles(createStyles);
   const common = useThemedStyles(createCommonStyles);
   const { colors } = useTheme();
-  const { currentMember, plans, extendMembership } = useGym();
+  const { currentMember, plans } = useGym();
 
   // useState: paket yang dipilih, sedang membayar atau tidak, pesan error
   const [selectedId, setSelectedId] = useState<string>(plans[0]?.id ?? "");
@@ -54,28 +54,27 @@ export default function PerpanjangScreen() {
     setError(null);
 
     try {
-      const result = await payForMembership({
+      const result = await createPendingPayment({
         memberId: currentMember.id,
         plan: selectedPlan,
       });
 
-      if (!result.success) {
-        setError(result.message ?? "Pembayaran gagal. Coba lagi.");
+      if (!result.success || !result.transactionId || !result.qrisUrl) {
+        setError(result.message ?? "Gagal membuat pembayaran QRIS. Coba lagi.");
         setPaying(false);
         return;
       }
 
-      // Pembayaran berhasil -> perbarui masa berlaku di Supabase
-      const extended = await extendMembership(currentMember.id, selectedPlan.months);
-      if (!extended) {
-        setError("Pembayaran tercatat, tapi gagal memperbarui masa berlaku. Hubungi admin.");
-        setPaying(false);
-        return;
-      }
-      // replace: ganti halaman ini dengan halaman sukses (tidak menumpuk)
-      router.replace({
-        pathname: "/perpanjang-sukses",
-        params: { plan: selectedPlan.label },
+      setPaying(false);
+      router.push({
+        pathname: "/perpanjang-qris" as RelativePathString,
+        params: {
+          tx: result.transactionId,
+          url: result.qrisUrl,
+          planLabel: selectedPlan.label,
+          months: String(selectedPlan.months),
+          amount: String(selectedPlan.price),
+        },
       });
     } catch {
       setError("Terjadi kesalahan. Periksa koneksi lalu coba lagi.");

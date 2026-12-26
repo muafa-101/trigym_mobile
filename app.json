@@ -50,6 +50,13 @@
           "cameraPermission": "Izinkan TriGym mengakses kamera untuk memindai QR check-in gym."
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Izinkan TriGym mengakses galeri untuk menyimpan gambar QRIS.",
+          "savePhotosPermission": "Izinkan TriGym menyimpan gambar QRIS ke galeri."
+        }
+      ],
       "expo-notifications"
     ],
     "experiments": {

@@ -30,6 +30,10 @@ export const AUTO_CHECKOUT_HOURS = 2;
 // Kode QR statis yang dipasang di pintu masuk gym untuk check-in member.
 export const GYM_STATIC_QR_CODE = "TRIGYM-CHECKIN";
 
+// URL halaman simulasi konfirmasi QRIS (GitHub Pages dari folder /docs)
+export const QRIS_CONFIRM_BASE_URL =
+  "https://muafa-101.github.io/trigym_mobile/qris-pay.html";
+
 /* ------------------------------------------------------------------
  * Streak mingguan
  * Satu minggu dianggap "tercapai" kalau member latihan di

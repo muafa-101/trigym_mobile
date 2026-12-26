@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QRIS TriGym — Konfirmasi Pembayaran</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --inner: #0f172a;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --cta: #22c55e;
+        --cta-text: #052e16;
+        --danger: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: radial-gradient(circle at top, #1d4ed8 0%, var(--bg) 60%);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--card);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(34, 197, 94, 0.15);
+        color: #86efac;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+      }
+      h1 {
+        margin: 12px 0 4px;
+        font-size: 22px;
+      }
+      .subtitle {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .summary {
+        background: var(--inner);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 18px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 0;
+        font-size: 13px;
+      }
+      .row span:first-child {
+        color: var(--muted);
+      }
+      .row strong {
+        text-align: right;
+        word-break: break-all;
+      }
+      .amount {
+        font-size: 24px;
+        font-weight: 800;
+        color: #86efac;
+      }
+      button {
+        width: 100%;
+        border: none;
+        border-radius: 14px;
+        padding: 15px;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        background: var(--cta);
+        color: var(--cta-text);
+        transition: opacity 0.15s ease, transform 0.1s ease;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .status {
+        margin-top: 14px;
+        padding: 12px;
+        border-radius: 12px;
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: center;
+        display: none;
+      }
+      .status.ok {
+        display: block;
+        background: rgba(34, 197, 94, 0.15);
+        color: #86efac;
+      }
+      .status.err {
+        display: block;
+        background: rgba(239, 68, 68, 0.15);
+        color: #fca5a5;
+      }
+      .note {
+        margin-top: 14px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <span class="badge">QRIS SIMULATOR • TRIGYM</span>
+      <h1>Konfirmasi Pembayaran</h1>
+      <p class="subtitle">Halaman simulasi e-wallet untuk demo pembayaran terpusat TriGym.</p>
+
+      <section class="summary">
+        <div class="row">
+          <span>Merchant</span>
+          <strong>TriGym Indonesia</strong>
+        </div>
+        <div class="row">
+          <span>Paket</span>
+          <strong id="planLabel">-</strong>
+        </div>
+        <div class="row">
+          <span>ID Transaksi</span>
+          <strong id="txLabel">-</strong>
+        </div>
+        <div class="row">
+          <span>Total Bayar</span>
+          <span class="amount" id="amountLabel">Rp 0</span>
+        </div>
+      </section>
+
+      <button id="payBtn" type="button">BAYAR SEKARANG</button>
+      <div id="statusBox" class="status"></div>
+
+      <p class="note">
+        Setelah menekan tombol di atas, aplikasi TriGym pada perangkat member
+        akan otomatis mendeteksi pembayaran berhasil.
+      </p>
+    </main>
+
+    <script>
+      const SUPABASE_URL = "https://bgnfbghkxdfwlnphxiny.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_anzttQGyJdrTCeSV2n_63w_ahfm1h9L";
+
+      const params = new URLSearchParams(window.location.search);
+      const tx = params.get("tx") || "";
+      const plan = params.get("plan") || "Paket Membership";
+      const amount = Number(params.get("amount") || "0");
+
+      const planLabel = document.getElementById("planLabel");
+      const txLabel = document.getElementById("txLabel");
+      const amountLabel = document.getElementById("amountLabel");
+      const payBtn = document.getElementById("payBtn");
+      const statusBox = document.getElementById("statusBox");
+
+      planLabel.textContent = plan;
+      txLabel.textContent = tx || "Tidak ditemukan";
+      amountLabel.textContent =
+        "Rp " + amount.toLocaleString("id-ID");
+
+      if (!tx) {
+        payBtn.disabled = true;
+        statusBox.className = "status err";
+        statusBox.textContent = "ID transaksi tidak ditemukan di URL QR.";
+      }
+
+      payBtn.addEventListener("click", async () => {
+        if (!tx) return;
+        payBtn.disabled = true;
+        payBtn.textContent = "MEMPROSES PEMBAYARAN...";
+        statusBox.className = "status";
+        statusBox.textContent = "";
+
+        try {
+          const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/payments?transaction_id=eq.${encodeURIComponent(tx)}`,
+            {
+              method: "PATCH",
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: `Bearer ${SUPABASE_KEY}`,
+                "Content-Type": "application/json",
+                Prefer: "return=representation",
+              },
+              body: JSON.stringify({ status: "success" }),
+            }
+          );
+
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(errText || `HTTP ${res.status}`);
+          }
+
+          const updated = await res.json();
+          if (!Array.isArray(updated) || updated.length === 0) {
+            throw new Error(
+              "Transaksi tidak ditemukan atau RLS Supabase belum mengizinkan UPDATE."
+            );
+          }
+
+          payBtn.textContent = "PEMBAYARAN BERHASIL";
+          statusBox.className = "status ok";
+          statusBox.textContent =
+            "Pembayaran terkonfirmasi! Silakan lihat aplikasi TriGym di HP member.";
+        } catch (err) {
+          payBtn.disabled = false;
+          payBtn.textContent = "BAYAR SEKARANG";
+          statusBox.className = "status err";
+          statusBox.textContent =
+            "Gagal mengonfirmasi pembayaran: " + (err && err.message ? err.message : err);
+        }
+      });
+    </script>
+  </body>
+</html>
