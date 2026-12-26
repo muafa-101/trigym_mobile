@@ -6,7 +6,7 @@
  *   - Form email + password dengan Supabase Auth
  *   - Toggle visibilitas password
  *   - Pesan error yang informatif
- *   - Tombol demo langsung sebagai MEMBER / ADMIN (bypass login)
+ *   - Info singkat aplikasi TriGym
  *   - Animasi fade-in bertahap
  *   - Redirect otomatis jika sudah login
  *
@@ -40,7 +40,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const s = useThemedStyles(createLoginPageStyles);
   const { colors } = useTheme();
-  const { signIn, enterDemo, loading, session, demoRole, profile, profileLoading } = useAuth();
+  const { signIn, loading, session, demoRole, profile, profileLoading } = useAuth();
 
   /* ---- State form ---- */
   const [email, setEmail] = useState("");
@@ -98,10 +98,6 @@ export default function LoginScreen() {
     }
     // Jika berhasil, _layout.tsx otomatis mengarahkan ke /home saat session terisi.
   }, [email, password, signIn]);
-
-  /* ---- Demo langsung (tanpa login Supabase) ---- */
-  const goMember = useCallback(() => enterDemo("member"), [enterDemo]);
-  const goAdmin = useCallback(() => enterDemo("admin"), [enterDemo]);
 
   /* Jika session atau mode demo sudah ada, tampilkan loading sementara redirect */
   if (!loading && (session || demoRole)) {
@@ -267,27 +263,19 @@ export default function LoginScreen() {
                 {/* Pemisah */}
                 <View style={s.dividerRow}>
                   <View style={s.dividerLine} />
-                  <Text style={s.dividerText}>ATAU COBA DEMO</Text>
+                  <Text style={s.dividerText}>TENTANG TRIGYM</Text>
                   <View style={s.dividerLine} />
                 </View>
 
-                {/* Tombol Demo */}
-                <View style={s.demoRow}>
-                  <PressableScale onPress={goMember} style={s.demoButton}>
-                    <Ionicons name="person" size={20} color={colors.cta} />
-                    <Text style={s.demoButtonText}>MEMBER</Text>
-                    <Text style={s.demoButtonSub}>Tanpa login</Text>
-                  </PressableScale>
-
-                  <PressableScale onPress={goAdmin} style={s.demoButton}>
-                    <MaterialCommunityIcons
-                      name="shield-account"
-                      size={20}
-                      color={colors.warning}
-                    />
-                    <Text style={s.demoButtonText}>ADMIN</Text>
-                    <Text style={s.demoButtonSub}>Tanpa login</Text>
-                  </PressableScale>
+                {/* Deskripsi singkat aplikasi: logo kiri, teks kanan */}
+                <View style={s.aboutBox}>
+                  <Image source={LOGO_SOURCE} style={s.aboutLogo} resizeMode="contain" />
+                  <View style={s.aboutContent}>
+                    <Text style={s.aboutTitle}>TriGym</Text>
+                    <Text style={s.aboutText}>
+                      Aplikasi pendamping latihan untuk check-in QR cepat, pantau keramaian gym secara langsung, dan jaga streak latihanmu.
+                    </Text>
+                  </View>
                 </View>
 
                 {/* Link ke Signup */}
@@ -301,11 +289,6 @@ export default function LoginScreen() {
                     </Text>
                   </TouchableOpacity>
                 </View>
-
-                <Text style={s.footerNote}>
-                  Demo tidak memerlukan akun Supabase.{"\n"}
-                  Data tidak tersimpan saat mode demo.
-                </Text>
               </View>
             </ScrollView>
         </KeyboardAvoidingView>

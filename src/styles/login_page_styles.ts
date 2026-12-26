@@ -212,6 +212,36 @@ export const createLoginPageStyles = (c: ThemeColors) =>
       lineHeight: 15,
     },
 
+    /* ---- Tentang TriGym (pengganti tombol demo) ---- */
+    aboutBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: c.navy,
+      borderRadius: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 12,
+    },
+    aboutLogo: {
+      width: 72,
+      height: 44,
+      flexShrink: 0,
+    },
+    aboutContent: {
+      flex: 1,
+      gap: 2,
+    },
+    aboutTitle: {
+      color: c.textSoft,
+      fontSize: 13,
+      fontWeight: "700",
+    },
+    aboutText: {
+      color: c.textMuted,
+      fontSize: 11,
+      lineHeight: 16,
+    },
+
     /* ---- Badge fitur (atas form) ---- */
     badgeRow: {
       flexDirection: "row",
