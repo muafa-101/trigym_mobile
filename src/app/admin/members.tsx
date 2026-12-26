@@ -9,6 +9,7 @@
  * NANTI (pengembangan admin): tombol tambah member, perpanjang manual
  * (bayar tunai di kasir), dan nonaktifkan member.
  */
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View} from "react-native";
@@ -211,18 +212,36 @@ export default function AdminMembersScreen() {
                       </View>
                     </View>
 
-                    <View>
+                    <View style={s.rowActions}>
                       {inGym && (
                           <View style={s.rowBadge}>
                             <Text style={s.rowBadgeText}>DI GYM</Text>
                           </View>
                       )}
-                      <PressableScale onPress={() => openEdit(member)}>
-                        <Text style={s.rowSub}>Edit</Text>
-                      </PressableScale>
-                      <PressableScale onPress={() => handleDelete(member)}>
-                        <Text style={s.rowSub}>Hapus</Text>
-                      </PressableScale>
+                      <View style={s.actionBtnRow}>
+                        <PressableScale
+                          onPress={() => openEdit(member)}
+                          style={s.editButton}
+                        >
+                          <Ionicons
+                            name="create-outline"
+                            size={13}
+                            color={colors.text}
+                          />
+                          <Text style={s.editButtonText}>Edit</Text>
+                        </PressableScale>
+                        <PressableScale
+                          onPress={() => handleDelete(member)}
+                          style={s.deleteButton}
+                        >
+                          <Ionicons
+                            name="trash-outline"
+                            size={13}
+                            color={colors.white}
+                          />
+                          <Text style={s.deleteButtonText}>Hapus</Text>
+                        </PressableScale>
+                      </View>
                     </View>
                   </View>
               );
