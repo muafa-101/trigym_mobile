@@ -40,6 +40,43 @@ export const createStyles = (c: ThemeColors) =>
     rowSub: { color: c.textMuted, fontSize: 11 },
     // Tombol kecil di ujung baris
     rowButton: { paddingVertical: 8, paddingHorizontal: 12 },
+    rowActions: {
+      alignItems: "flex-end",
+      gap: 6,
+    },
+    actionBtnRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    editButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      backgroundColor: c.primary,
+      borderRadius: 10,
+      paddingVertical: 7,
+      paddingHorizontal: 10,
+    },
+    editButtonText: {
+      color: c.text,
+      fontSize: 11,
+      fontWeight: "700",
+    },
+    deleteButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      backgroundColor: c.danger,
+      borderRadius: 10,
+      paddingVertical: 7,
+      paddingHorizontal: 10,
+    },
+    deleteButtonText: {
+      color: c.white,
+      fontSize: 11,
+      fontWeight: "700",
+    },
     rowBadge: {
       backgroundColor: c.chip,
       borderRadius: 999,
