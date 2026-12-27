@@ -135,7 +135,9 @@ export default function PerpanjangScreen() {
       <View style={common.buttonRow}>
         {/* back: kembali ke halaman sebelumnya (home) */}
         <PressableScale
-          onPress={() => router.back()}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/home")
+          }
           disabled={paying}
           style={[common.secondaryButton, common.grow1, paying && common.disabled]}
         >

@@ -14,7 +14,7 @@
  */
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -40,7 +40,7 @@ export default function LoginScreen() {
   const router = useRouter();
   const s = useThemedStyles(createLoginPageStyles);
   const { colors } = useTheme();
-  const { signIn, loading, session, demoRole, profile, profileLoading } = useAuth();
+  const { signIn, loading, session, demoRole } = useAuth();
 
   /* ---- State form ---- */
   const [email, setEmail] = useState("");
@@ -51,17 +51,6 @@ export default function LoginScreen() {
 
   /* ---- Ref untuk pindah fokus email -> password ---- */
   const passwordRef = useRef<TextInputInstance>(null);
-
-  /* ---- Redirect jika sudah login / mode demo ---- */
-  useEffect(() => {
-    if (loading) return;
-    if (session) {
-      if (profileLoading || !profile) return;
-      router.replace(profile.role === "admin" ? "/admin" : "/home");
-    } else if (demoRole) {
-      router.replace(demoRole === "admin" ? "/admin" : "/home");
-    }
-  }, [loading, session, demoRole, profile, profileLoading, router]);
 
   /* ---- Handler login Supabase ---- */
   const handleLogin = useCallback(async () => {
@@ -78,8 +67,15 @@ export default function LoginScreen() {
     }
 
     setSubmitting(true);
-    const error = await signIn(email.trim(), password);
-    setSubmitting(false);
+    let error: Awaited<ReturnType<typeof signIn>>;
+    try {
+      error = await signIn(email.trim(), password);
+    } catch {
+      setErrorMsg("Gagal terhubung ke server. Coba lagi.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
 
     if (error) {
       // Terjemahkan pesan error Supabase ke bahasa yang lebih ramah

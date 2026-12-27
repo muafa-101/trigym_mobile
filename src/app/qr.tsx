@@ -20,8 +20,8 @@ import {
   CameraView,
   useCameraPermissions,
 } from "expo-camera";
-import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import { useFocusEffect, useIsFocused, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { FadeInView } from "@/components/ui/FadeInView";
 import { PressableScale } from "@/components/ui/PressableScale";
@@ -52,6 +52,7 @@ export default function QrScreen() {
 
   // Hook izin kamera dari expo-camera
   const [permission, requestPermission] = useCameraPermissions();
+  const isFocused = useIsFocused();
 
   // State UI scanner & hasil scan
   const [scanned, setScanned] = useState(false);
@@ -61,6 +62,22 @@ export default function QrScreen() {
   // Ref sinkron untuk mencegah double-scan sebelum state React selesai update
   const scanLockRef = useRef(false);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Reset state scanner setiap kali layar kembali fokus (dan matikan timer/senter saat blur)
+  useFocusEffect(
+    useCallback(() => {
+      scanLockRef.current = false;
+      setScanned(false);
+      setScanResult(null);
+      return () => {
+        if (redirectTimerRef.current) {
+          clearTimeout(redirectTimerRef.current);
+          redirectTimerRef.current = null;
+        }
+        setTorchOn(false);
+      };
+    }, []),
+  );
 
   // Bersihkan timer redirect jika user keluar dari halaman lebih dulu
   useEffect(() => {
@@ -98,7 +115,11 @@ export default function QrScreen() {
       });
       // Beri jeda singkat agar getaran & pesan sukses terasa sebelum kembali ke Home
       redirectTimerRef.current = setTimeout(() => {
-        router.back();
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace("/home");
+        }
       }, 900);
     } else if (result === "already") {
       await triggerWarningHaptic();
@@ -177,8 +198,8 @@ export default function QrScreen() {
                   <Text style={common.primaryButtonText}>IZINKAN KAMERA</Text>
                 </PressableScale>
               </View>
-            ) : (
-              /* 3. Kamera aktif untuk scan QR */
+            ) : isFocused ? (
+              /* 3. Kamera aktif hanya saat layar fokus agar Android tidak membekukan scanner */
               <View style={s.cameraBox}>
                 <CameraView
                   style={s.camera}
@@ -193,6 +214,8 @@ export default function QrScreen() {
                   <View style={s.scanGuide} />
                 </View>
               </View>
+            ) : (
+              <View style={s.cameraBox} />
             )}
 
             <View style={s.memberInfoRow}>
@@ -227,7 +250,9 @@ export default function QrScreen() {
       <FadeInView delay={100}>
         <View style={common.buttonRow}>
           <PressableScale
-            onPress={() => router.back()}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/home")
+            }
             style={[common.secondaryButton, common.grow1]}
           >
             <Text style={common.secondaryButtonText}>KEMBALI</Text>

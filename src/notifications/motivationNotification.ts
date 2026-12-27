@@ -30,7 +30,7 @@ const MOTIVATION_ENABLED_KEY = "trigym_motivation_notif_enabled";
 
 /** Daftar identifier tetap supaya mudah dibatalkan saat user toggle OFF. */
 export const MOTIVATION_SCHEDULES = [
-  { id: "trigym-motivation-07", hour: 9, minute: 32, label: "09.32" },
+  { id: "trigym-motivation-07", hour: 7, minute: 0, label: "07.00" },
   { id: "trigym-motivation-11", hour: 11, minute: 0, label: "11.00" },
 ] as const;
 

@@ -117,8 +117,8 @@ export const MotivationCard: React.FC = () => {
           {notifBusy
             ? "Menyimpan..."
             : notifEnabled
-              ? "🔔 NOTIF MOTIVASI: AKTIF (07.00 & 09.30)"
-              : "🔕 AKTIFKAN NOTIF MOTIVASI (07.00 & 09.30)"}
+              ? "🔔 NOTIF MOTIVASI: AKTIF (07.00 & 11.00)"
+              : "🔕 AKTIFKAN NOTIF MOTIVASI (07.00 & 11.00)"}
         </Text>
       </PressableScale>
     </View>

@@ -188,16 +188,21 @@ export default function PerpanjangQrisScreen() {
     setErrorMsg(null);
     await triggerLightHaptic();
 
-    const res = await confirmPayment(transactionId);
-    if (!res.success) {
-      setConfirmingDemo(false);
-      await triggerErrorHaptic();
-      setErrorMsg(res.message ?? "Gagal menyimulasikan pembayaran.");
-      return;
-    }
+    try {
+      const res = await confirmPayment(transactionId);
+      if (!res.success) {
+        await triggerErrorHaptic();
+        setErrorMsg(res.message ?? "Gagal menyimulasikan pembayaran.");
+        return;
+      }
 
-    await completePayment();
-    setConfirmingDemo(false);
+      await completePayment();
+    } catch {
+      await triggerErrorHaptic();
+      setErrorMsg("Gagal terhubung ke server. Coba lagi.");
+    } finally {
+      setConfirmingDemo(false);
+    }
   }
 
   async function handleCancel() {
@@ -205,7 +210,11 @@ export default function PerpanjangQrisScreen() {
     if (transactionId && !handledRef.current) {
       await cancelPendingPayment(transactionId);
     }
-    router.back();
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/home");
+    }
   }
 
   const isExpired = secondsLeft <= 0 && !processingSuccess;

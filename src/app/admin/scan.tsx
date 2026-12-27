@@ -127,7 +127,9 @@ export default function AdminScanScreen() {
       </FadeInView>
 
       <PressableScale
-        onPress={() => router.back()}
+        onPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/admin")
+        }
         style={common.secondaryButton}
       >
         <Text style={common.secondaryButtonText}>KEMBALI</Text>

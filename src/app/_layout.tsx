@@ -119,6 +119,7 @@ function ThemedStack() {
             <StatusBar style={isDark ? "light" : "dark"} />
 
             <Stack
+                activityEnabled={false}
                 screenOptions={{
                     headerStyle: { backgroundColor: colors.headerBackground },
                     headerTintColor: colors.headerText,
@@ -126,6 +127,7 @@ function ThemedStack() {
                     headerShadowVisible: false,
                     headerRight: () => <ThemeToggleButton />,
                     contentStyle: { backgroundColor: colors.background },
+                    freezeOnBlur: false,
                 }}
             >
                 {/* Halaman publik */}

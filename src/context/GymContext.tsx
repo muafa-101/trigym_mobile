@@ -16,7 +16,7 @@ import React, {
   useState,
 } from "react";
 import { MEMBERSHIP_PLANS } from "@/const/gymConfig";
-import { SEED_MEMBERS, SEED_VISITS } from "@/data/seedData";
+import { SEED_MEMBERS } from "@/data/seedData";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/services/supabaseClient";
 import {
@@ -93,7 +93,7 @@ export function GymProvider({ children }: { children: React.ReactNode }) {
   const { profile } = useAuth();
 
   const [dbMembers, setDbMembers] = useState<Member[]>(SEED_MEMBERS);
-  const [visits, setVisits] = useState<Visit[]>(SEED_VISITS);
+  const [visits, setVisits] = useState<Visit[]>([]);
   const [plans, setPlans] = useState<MembershipPlan[]>(MEMBERSHIP_PLANS);
   const [loading, setLoading] = useState(true);
 

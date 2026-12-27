@@ -97,12 +97,16 @@ export default function SignupScreen() {
     }
 
     setSubmitting(true);
-    const { error, needsConfirmation } = await signUp(
-      email.trim(),
-      password,
-      name.trim()
-    );
-    setSubmitting(false);
+    let result: Awaited<ReturnType<typeof signUp>>;
+    try {
+      result = await signUp(email.trim(), password, name.trim());
+    } catch {
+      setErrorMsg("Gagal terhubung ke server. Coba lagi.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
+    const { error, needsConfirmation } = result;
 
     if (error) {
       if (error.message.toLowerCase().includes("already registered") ||
@@ -128,6 +132,14 @@ export default function SignupScreen() {
       router.replace("/home");
     }
   }, [name, email, password, confirmPassword, signUp, router]);
+
+  const goToLogin = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/login");
+    }
+  }, [router]);
 
   /* ---- Jika sudah sukses (perlu konfirmasi email) ---- */
   if (successMsg) {
@@ -156,7 +168,7 @@ export default function SignupScreen() {
                 {successMsg}
               </Text>
               <PressableScale
-                onPress={() => router.replace("/login")}
+                onPress={goToLogin}
                 style={[s.loginButton, { width: "100%" }]}
               >
                 <Ionicons name="log-in-outline" size={18} color={colors.ctaText} />
@@ -402,7 +414,7 @@ export default function SignupScreen() {
                     <Text style={[localStyles.linkText, { color: colors.textMuted }]}>
                       Sudah punya akun?{" "}
                     </Text>
-                    <TouchableOpacity onPress={() => router.replace("/login")}>
+                    <TouchableOpacity onPress={goToLogin}>
                       <Text style={[localStyles.linkText, { color: colors.cta, fontWeight: "700" }]}>
                         Masuk di sini
                       </Text>

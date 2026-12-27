@@ -327,7 +327,9 @@ export default function AdminMembersScreen() {
         </Modal>
 
         <PressableScale
-            onPress={() => router.back()}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/admin")
+            }
             style={common.secondaryButton}
         >
           <Text style={common.secondaryButtonText}>KEMBALI</Text>
